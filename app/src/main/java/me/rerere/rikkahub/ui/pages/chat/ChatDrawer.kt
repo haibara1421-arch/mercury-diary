@@ -175,16 +175,16 @@ fun ChatDrawerContent(
                 menus.forEach { menu ->
                     val hasChildren = menu.children.isNotEmpty()
                     val isExpanded = expandedId == menu.id
-                    // A parent is "active" if the current page belongs to it
-                    // For now we don't track the current route, so no highlight.
-                    // The expanded parent shows normal colors; only the selected
-                    // child gets the highlight (design spec §三.4).
+                    // The drawer is only reachable from ChatPage, so "chat"
+                    // is always the active parent. When collapsed → parent
+                    // highlighted; when expanded → child "对话" highlighted.
+                    val isActiveParent = menu.id == "chat"
 
                     // Level-1 row
                     PrimaryMenuItem(
                         menu = menu,
                         isExpanded = isExpanded,
-                        isParentHighlighted = false, // future: track route
+                        isParentHighlighted = isActiveParent,
                         sidebarColors = sidebarColors,
                         onClick = {
                             if (hasChildren) {
@@ -207,10 +207,11 @@ fun ChatDrawerContent(
                             modifier = Modifier.padding(start = 40.dp, top = 2.dp, bottom = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
-                            menu.children.forEach { child ->
+                            menu.children.forEachIndexed { childIdx, child ->
                                 SecondaryMenuItem(
                                     child = child,
-                                    isSelected = false, // future: track route
+                                    // First child of "chat" = "对话" = current page
+                                    isSelected = isActiveParent && childIdx == 0,
                                     sidebarColors = sidebarColors,
                                     onClick = {
                                         if (child.screen != null) {
