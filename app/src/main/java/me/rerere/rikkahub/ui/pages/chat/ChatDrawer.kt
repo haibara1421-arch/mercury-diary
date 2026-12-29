@@ -207,11 +207,10 @@ fun ChatDrawerContent(
                             modifier = Modifier.padding(start = 40.dp, top = 2.dp, bottom = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
-                            menu.children.forEachIndexed { childIdx, child ->
+                            menu.children.forEach { child ->
                                 SecondaryMenuItem(
                                     child = child,
-                                    // First child of "chat" = "对话" = current page
-                                    isSelected = isActiveParent && childIdx == 0,
+                                    isSelected = false,
                                     sidebarColors = sidebarColors,
                                     onClick = {
                                         if (child.screen != null) {
