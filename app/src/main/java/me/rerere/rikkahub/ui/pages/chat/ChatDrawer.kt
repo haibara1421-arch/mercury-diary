@@ -322,7 +322,7 @@ private fun PrimaryMenuItem(
     onClick: () -> Unit,
 ) {
     val hasChildren = menu.children.isNotEmpty()
-    val showHighlight = isParentHighlighted && !isExpanded
+    val showHighlight = isParentHighlighted
 
     val textColor = if (showHighlight) {
         sidebarColors?.primarySelectedText ?: MaterialTheme.colorScheme.primary
