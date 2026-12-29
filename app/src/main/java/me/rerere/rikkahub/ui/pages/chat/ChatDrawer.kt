@@ -5,6 +5,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -340,12 +342,18 @@ private fun PrimaryMenuItem(
         Color.Transparent
     }
 
+    val rippleColor = sidebarColors?.selectedBackground
+        ?: MaterialTheme.colorScheme.secondaryContainer
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(bgColor)
-            .clickable { onClick() }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = rippleColor),
+            ) { onClick() }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -402,6 +410,8 @@ private fun SecondaryMenuItem(
         Color.Transparent
     }
     val fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
+    val rippleColor = sidebarColors?.selectedBackground
+        ?: MaterialTheme.colorScheme.secondaryContainer
 
     Text(
         text = child.label,
@@ -414,7 +424,10 @@ private fun SecondaryMenuItem(
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(bgColor)
-            .clickable { onClick() }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = rippleColor),
+            ) { onClick() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }
