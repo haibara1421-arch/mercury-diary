@@ -1,14 +1,14 @@
 package me.rerere.rikkahub.ui.pages.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,25 +18,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +67,7 @@ private data class SidebarMenu(
     val label: String,
     val iconRes: Int,
     val children: List<SidebarChild> = emptyList(),
-    val screen: Screen? = null, // null = no navigation (placeholder)
+    val screen: Screen? = null,
 )
 
 private data class SidebarChild(
@@ -71,43 +75,72 @@ private data class SidebarChild(
     val screen: Screen? = null,
 )
 
-private fun buildMenus(): List<SidebarMenu> = listOf(
-    SidebarMenu(
-        id = "chat",
-        label = "聊天",
-        iconRes = R.drawable.mercury_message_circle,
-        children = listOf(
-            SidebarChild("对话"), // closes drawer, stays on current chat
-            SidebarChild("聊天记录", Screen.History),
-            SidebarChild("我的收藏", Screen.Favorite),
-            SidebarChild("聊天统计", Screen.Stats),
+private data class SidebarGroup(
+    val title: String,
+    val menus: List<SidebarMenu>,
+)
+
+private fun buildGroups(): List<SidebarGroup> = listOf(
+    SidebarGroup(
+        title = "聊天与角色",
+        menus = listOf(
+            SidebarMenu(
+                id = "chat",
+                label = "聊天",
+                iconRes = R.drawable.mercury_message_circle,
+                children = listOf(
+                    SidebarChild("聊天记录", Screen.History),
+                    SidebarChild("我的收藏", Screen.Favorite),
+                    SidebarChild("聊天统计", Screen.Stats),
+                ),
+            ),
+            SidebarMenu(
+                id = "roles",
+                label = "角色",
+                iconRes = R.drawable.mercury_users,
+                screen = Screen.Assistant,
+            ),
         ),
     ),
-    SidebarMenu(id = "roles", label = "角色", iconRes = R.drawable.mercury_users, screen = Screen.Assistant),
-    SidebarMenu(id = "calendar", label = "日历", iconRes = R.drawable.mercury_calendar_days),
-    SidebarMenu(id = "notes", label = "手记", iconRes = R.drawable.mercury_notebook_pen),
-    SidebarMenu(id = "album", label = "相册", iconRes = R.drawable.mercury_images),
-    SidebarMenu(
-        id = "leisure",
-        label = "休闲",
-        iconRes = R.drawable.mercury_coffee,
-        children = listOf(
-            SidebarChild("音乐"),
-            SidebarChild("阅读"),
-            SidebarChild("游戏"),
+    SidebarGroup(
+        title = "日常生活",
+        menus = listOf(
+            SidebarMenu(id = "calendar", label = "日历", iconRes = R.drawable.mercury_calendar_days),
+            SidebarMenu(id = "notes", label = "手记", iconRes = R.drawable.mercury_notebook_pen),
+            SidebarMenu(id = "album", label = "相册", iconRes = R.drawable.mercury_images),
+            SidebarMenu(
+                id = "leisure",
+                label = "休闲",
+                iconRes = R.drawable.mercury_coffee,
+                children = listOf(
+                    SidebarChild("音乐"),
+                    SidebarChild("阅读"),
+                    SidebarChild("游戏"),
+                ),
+            ),
+            SidebarMenu(id = "explore", label = "探索", iconRes = R.drawable.mercury_compass),
         ),
     ),
-    SidebarMenu(id = "explore", label = "探索", iconRes = R.drawable.mercury_compass),
-    SidebarMenu(
-        id = "tools",
-        label = "工具",
-        iconRes = R.drawable.mercury_wrench,
-        children = listOf(
-            SidebarChild("媒体创作", Screen.MediaCreationSessions),
-            SidebarChild("AI 翻译", Screen.Translator),
+    SidebarGroup(
+        title = "其他",
+        menus = listOf(
+            SidebarMenu(
+                id = "tools",
+                label = "工具",
+                iconRes = R.drawable.mercury_wrench,
+                children = listOf(
+                    SidebarChild("媒体创作", Screen.MediaCreationSessions),
+                    SidebarChild("AI 翻译", Screen.Translator),
+                ),
+            ),
+            SidebarMenu(
+                id = "settings",
+                label = "设置",
+                iconRes = R.drawable.mercury_settings,
+                screen = Screen.Setting,
+            ),
         ),
     ),
-    SidebarMenu(id = "settings", label = "设置", iconRes = R.drawable.mercury_settings, screen = Screen.Setting),
 )
 
 // ──────────────────────────────────────────────
@@ -120,16 +153,24 @@ fun ChatDrawerContent(
     vm: ChatVM,
     settings: Settings,
     current: me.rerere.rikkahub.data.model.Conversation? = null,
+    drawerState: DrawerState? = null,
 ) {
     val mercuryColors = LocalMercuryColors.current
     val sidebarColors = mercuryColors?.sidebar
 
-    val menus = remember { buildMenus() }
+    val groups = remember { buildGroups() }
 
-    // Which parent group is currently expanded (at most one at a time).
-    // Resets every time the drawer opens because rememberSaveable persists
-    // only within the composition lifetime of the drawer sheet.
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Reset expanded state when drawer closes (mobile)
+    if (drawerState != null) {
+        LaunchedEffect(drawerState) {
+            snapshotFlow { drawerState.isClosed }
+                .collect { closed ->
+                    if (closed) expandedId = null
+                }
+        }
+    }
 
     // Nickname editing
     val nicknameEditState = useEditState<String> { newNickname ->
@@ -172,62 +213,68 @@ fun ChatDrawerContent(
 
             Spacer(Modifier.height(12.dp))
 
-            // ── Navigation menu ──
+            // ── Navigation menu (grouped) ──
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                menus.forEach { menu ->
-                    val hasChildren = menu.children.isNotEmpty()
-                    val isExpanded = expandedId == menu.id
-                    // The drawer is only reachable from ChatPage, so "chat"
-                    // is always the active parent. When collapsed → parent
-                    // highlighted; when expanded → child "对话" highlighted.
-                    val isActiveParent = menu.id == "chat"
+                groups.forEachIndexed { groupIdx, group ->
+                    if (groupIdx > 0) {
+                        Spacer(Modifier.height(11.dp))
+                    }
 
-                    // Level-1 row
-                    PrimaryMenuItem(
-                        menu = menu,
-                        isExpanded = isExpanded,
-                        isParentHighlighted = isActiveParent,
-                        sidebarColors = sidebarColors,
-                        onClick = {
-                            if (hasChildren) {
-                                expandedId = if (isExpanded) null else menu.id
-                            } else {
-                                menu.screen?.let {
-                                    navController.navigate(it)
-                                }
-                            }
-                        },
+                    // Group title
+                    GroupTitle(
+                        title = group.title,
+                        color = sidebarColors?.groupTitleColor
+                            ?: sidebarColors?.greetingColor
+                            ?: MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
-                    // Level-2 children
-                    AnimatedVisibility(
-                        visible = isExpanded,
-                        enter = expandVertically(),
-                        exit = shrinkVertically(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(start = 40.dp, top = 2.dp, bottom = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                    group.menus.forEach { menu ->
+                        val hasChildren = menu.children.isNotEmpty()
+                        val isExpanded = expandedId == menu.id
+
+                        PrimaryMenuItem(
+                            menu = menu,
+                            isExpanded = isExpanded,
+                            sidebarColors = sidebarColors,
+                            onClick = {
+                                if (hasChildren) {
+                                    expandedId = if (isExpanded) null else menu.id
+                                } else {
+                                    menu.screen?.let {
+                                        navController.navigate(it)
+                                    }
+                                }
+                            },
+                        )
+
+                        // Level-2 children
+                        AnimatedVisibility(
+                            visible = isExpanded,
+                            enter = expandVertically(),
+                            exit = shrinkVertically(),
                         ) {
-                            menu.children.forEach { child ->
-                                SecondaryMenuItem(
-                                    child = child,
-                                    isSelected = false,
-                                    sidebarColors = sidebarColors,
-                                    onClick = {
-                                        if (child.screen != null) {
-                                            navController.navigate(child.screen)
-                                        }
-                                    },
-                                )
+                            Column(
+                                modifier = Modifier.padding(start = 40.dp, top = 2.dp, bottom = 2.dp),
+                                verticalArrangement = Arrangement.spacedBy(0.dp),
+                            ) {
+                                menu.children.forEach { child ->
+                                    SecondaryMenuItem(
+                                        child = child,
+                                        sidebarColors = sidebarColors,
+                                        onClick = {
+                                            if (child.screen != null) {
+                                                navController.navigate(child.screen)
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                }
             }
-
         }
+    }
 
     // ── Nickname edit dialog ──
     nicknameEditState.EditStateContent { nickname, onUpdate ->
@@ -288,7 +335,6 @@ private fun UserProfileHeader(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.weight(1f),
         ) {
-            // Nickname – clickable, no pencil icon
             Text(
                 text = settings.displaySetting.userNickname.ifBlank {
                     stringResource(R.string.user_default_name)
@@ -302,13 +348,31 @@ private fun UserProfileHeader(
                 modifier = Modifier.clickable { onEditNickname() },
             )
 
-            // Dynamic greeting
             Greeting(
                 color = sidebarColors?.greetingColor
                     ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
+}
+
+// ──────────────────────────────────────────────
+// Group title
+// ──────────────────────────────────────────────
+
+@Composable
+private fun GroupTitle(
+    title: String,
+    color: Color,
+) {
+    Text(
+        text = title,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = color,
+        letterSpacing = 0.15.sp,
+        modifier = Modifier.padding(start = 9.dp, top = 4.dp, bottom = 4.dp),
+    )
 }
 
 // ──────────────────────────────────────────────
@@ -319,37 +383,37 @@ private fun UserProfileHeader(
 private fun PrimaryMenuItem(
     menu: SidebarMenu,
     isExpanded: Boolean,
-    isParentHighlighted: Boolean,
     sidebarColors: me.rerere.rikkahub.ui.theme.mercury.MercurySidebarColors?,
     onClick: () -> Unit,
 ) {
     val hasChildren = menu.children.isNotEmpty()
-    val showHighlight = isParentHighlighted
 
-    val textColor = if (showHighlight) {
+    // Expanded state drives text/icon color only, no background highlight
+    val textColor = if (hasChildren && isExpanded) {
         sidebarColors?.primarySelectedText ?: MaterialTheme.colorScheme.primary
     } else {
         sidebarColors?.primaryNormalText ?: MaterialTheme.colorScheme.onSurface
     }
-    val iconColor = if (showHighlight) {
+    val iconColor = if (hasChildren && isExpanded) {
         sidebarColors?.primarySelectedIcon ?: MaterialTheme.colorScheme.primary
     } else {
         sidebarColors?.primaryNormalIcon ?: MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val bgColor = if (showHighlight) {
-        sidebarColors?.selectedBackground ?: MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        Color.Transparent
     }
 
     val rippleColor = sidebarColors?.selectedBackground
         ?: MaterialTheme.colorScheme.secondaryContainer
 
+    // Animate chevron rotation: 0° collapsed → 90° expanded
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 90f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "chevronRotation",
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(bgColor)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = rippleColor),
@@ -375,12 +439,11 @@ private fun PrimaryMenuItem(
 
         if (hasChildren) {
             Icon(
-                painter = painterResource(
-                    if (isExpanded) R.drawable.mercury_chevron_down
-                    else R.drawable.mercury_chevron_right
-                ),
+                painter = painterResource(R.drawable.mercury_chevron_right),
                 contentDescription = if (isExpanded) "收起" else "展开",
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier
+                    .size(16.dp)
+                    .rotate(chevronRotation),
                 tint = sidebarColors?.chevronColor
                     ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -395,35 +458,24 @@ private fun PrimaryMenuItem(
 @Composable
 private fun SecondaryMenuItem(
     child: SidebarChild,
-    isSelected: Boolean,
     sidebarColors: me.rerere.rikkahub.ui.theme.mercury.MercurySidebarColors?,
     onClick: () -> Unit,
 ) {
-    val textColor = if (isSelected) {
-        sidebarColors?.secondarySelectedText ?: MaterialTheme.colorScheme.primary
-    } else {
-        sidebarColors?.secondaryNormalText ?: MaterialTheme.colorScheme.onSurface
-    }
-    val bgColor = if (isSelected) {
-        sidebarColors?.selectedBackground ?: MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        Color.Transparent
-    }
-    val fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
+    val textColor = sidebarColors?.secondaryNormalText
+        ?: MaterialTheme.colorScheme.onSurface
     val rippleColor = sidebarColors?.selectedBackground
         ?: MaterialTheme.colorScheme.secondaryContainer
 
     Text(
         text = child.label,
         fontSize = 15.sp,
-        fontWeight = fontWeight,
+        fontWeight = FontWeight.Normal,
         color = textColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(bgColor)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = rippleColor),
@@ -433,7 +485,7 @@ private fun SecondaryMenuItem(
 }
 
 // ──────────────────────────────────────────────
-// Greeting (reused from original)
+// Greeting
 // ──────────────────────────────────────────────
 
 @Composable
