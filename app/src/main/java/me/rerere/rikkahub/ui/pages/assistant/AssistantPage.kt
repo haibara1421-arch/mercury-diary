@@ -167,7 +167,7 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
 
             Text(
                 text = stringResource(R.string.mercury_role_list_title),
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor,
                 modifier = Modifier.weight(1f),
@@ -194,7 +194,7 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
             onValueChange = { searchQuery = it },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                color = titleColor, fontSize = 14.sp, lineHeight = 20.sp,
+                color = titleColor, fontSize = 15.sp, lineHeight = 20.sp,
             ),
             cursorBrush = SolidColor(titleColor),
             modifier = Modifier
@@ -225,7 +225,7 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
                             Text(
                                 text = stringResource(R.string.mercury_role_list_search),
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 lineHeight = 20.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -558,7 +558,7 @@ private fun AssistantItem(
         // Name area — tap to switch conversation
         Text(
             text = assistant.name.ifBlank { stringResource(R.string.assistant_page_default_assistant) },
-            fontSize = 14.sp,
+            fontSize = 16.sp,
             fontWeight = nameWeight,
             color = nameColor,
             maxLines = 1,
