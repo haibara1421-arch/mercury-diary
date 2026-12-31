@@ -254,7 +254,7 @@ fun ChatDrawerContent(
                             exit = shrinkVertically(),
                         ) {
                             Column(
-                                modifier = Modifier.padding(start = 40.dp, top = 2.dp, bottom = 2.dp),
+                                modifier = Modifier.padding(start = 48.dp, top = 2.dp, bottom = 2.dp),
                                 verticalArrangement = Arrangement.spacedBy(0.dp),
                             ) {
                                 menu.children.forEach { child ->
