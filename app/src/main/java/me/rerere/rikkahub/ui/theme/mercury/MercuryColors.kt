@@ -62,6 +62,9 @@ data class MercuryRoleColors(
     val selectedBackground: Color,
     val nameContent: Color,
     val addIcon: Color,
+    val searchBackground: Color = Color.Unspecified,
+    val searchHint: Color = Color.Unspecified,
+    val normalIcon: Color = Color.Unspecified,
 )
 
 data class MercurySettingsColors(

@@ -41,9 +41,12 @@ class MercuryThemesTest {
         assertEquals(Color(0xFF584A4F), colors.sidebar.nicknameColor)
         assertEquals(Color(0xFF8F7E84), colors.sidebar.greetingColor)
         // Role list
-        assertEquals(Color(0xFFFCFBFC), colors.roles.listBackground)
-        assertEquals(Color(0xFFFAF0F1), colors.roles.selectedBackground)
-        assertEquals(Color(0xFF514247), colors.roles.nameContent)
+        assertEquals(Color(0xFFFAF8F7), colors.roles.listBackground)
+        assertEquals(Color(0xFFF7E9EC), colors.roles.selectedBackground)
+        assertEquals(Color(0xFF584A4F), colors.roles.nameContent)
         assertEquals(Color(0xFFAC7181), colors.roles.addIcon)
+        assertEquals(Color(0xFFF0EBE9), colors.roles.searchBackground)
+        assertEquals(Color(0xFF91898B), colors.roles.searchHint)
+        assertEquals(Color(0xFF8D8084), colors.roles.normalIcon)
     }
 }

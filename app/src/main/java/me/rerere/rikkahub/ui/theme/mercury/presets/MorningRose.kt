@@ -138,10 +138,13 @@ private val lightMercuryColors = MercuryThemeColors(
         sendIcon = Color(0xFF524345),
     ),
     roles = MercuryRoleColors(
-        listBackground = Color(0xFFFCFBFC),
-        selectedBackground = Color(0xFFFAF0F1),
-        nameContent = Color(0xFF514247),
+        listBackground = Color(0xFFFAF8F7),
+        selectedBackground = Color(0xFFF7E9EC),
+        nameContent = Color(0xFF584A4F),
         addIcon = Color(0xFFAC7181),
+        searchBackground = Color(0xFFF0EBE9),
+        searchHint = Color(0xFF91898B),
+        normalIcon = Color(0xFF8D8084),
     ),
     settings = MercurySettingsColors(
         pageBackground = Color(0xFFFFF8F7),
