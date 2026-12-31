@@ -1,0 +1,9 @@
+<resources>
+    <string name="mercury_role_list_title">Role list</string>
+    <string name="mercury_role_list_search">Search roles</string>
+    <string name="mercury_role_list_clear">Clear search</string>
+    <string name="mercury_role_list_actions">More actions</string>
+    <string name="mercury_role_menu_config">Role settings</string>
+    <string name="mercury_role_menu_copy">Copy role</string>
+    <string name="mercury_role_menu_delete">Delete role</string>
+</resources>

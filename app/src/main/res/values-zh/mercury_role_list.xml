@@ -1,0 +1,9 @@
+<resources>
+    <string name="mercury_role_list_title">角色列表</string>
+    <string name="mercury_role_list_search">搜索角色</string>
+    <string name="mercury_role_list_clear">清空搜索</string>
+    <string name="mercury_role_list_actions">更多操作</string>
+    <string name="mercury_role_menu_config">角色配置</string>
+    <string name="mercury_role_menu_copy">复制角色</string>
+    <string name="mercury_role_menu_delete">删除角色</string>
+</resources>

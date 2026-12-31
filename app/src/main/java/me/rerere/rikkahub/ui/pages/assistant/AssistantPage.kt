@@ -1,14 +1,20 @@
 package me.rerere.rikkahub.ui.pages.assistant
 
 import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.hugeicons.stroke.Settings03
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +73,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,8 +85,6 @@ import me.rerere.rikkahub.data.datastore.DEFAULT_ASSISTANTS_IDS
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.MemoryFile
-import me.rerere.rikkahub.ui.components.ui.ItemAction
-import me.rerere.rikkahub.ui.components.ui.ItemActionMenu
 import me.rerere.rikkahub.ui.components.ui.Tag
 import me.rerere.rikkahub.ui.components.ui.TagType
 import me.rerere.rikkahub.ui.components.ui.UIAvatar
@@ -143,7 +146,8 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(pageBackground),
+            .background(pageBackground)
+            .statusBarsPadding(),
     ) {
         // ── Custom top bar ──
         Row(
@@ -162,7 +166,7 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
             }
 
             Text(
-                text = stringResource(R.string.assistant_page_title),
+                text = stringResource(R.string.mercury_role_list_title),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor,
@@ -185,43 +189,67 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
         val searchHint = roleColors?.searchHint
             ?: MaterialTheme.colorScheme.onSurfaceVariant
 
-        TextField(
+        BasicTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = titleColor, fontSize = 14.sp, lineHeight = 20.sp,
+            ),
+            cursorBrush = SolidColor(titleColor),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
-                .padding(horizontal = 16.dp),
-            placeholder = {
-                Text(
-                    stringResource(R.string.assistant_page_search_placeholder),
-                    fontSize = 14.sp,
-                    color = searchHint,
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.mercury_roles_search),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = searchHint,
-                )
-            },
-            trailingIcon = {
-                if (searchQuery.isNotBlank()) {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(HugeIcons.Cancel01, contentDescription = null)
+                .padding(horizontal = 16.dp)
+                .clip(CircleShape)
+                .background(searchBg),
+            decorationBox = { innerTextField ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .padding(start = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.mercury_roles_search),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = searchHint,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Box(
+                        modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (searchQuery.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.mercury_role_list_search),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = searchHint,
+                            )
+                        }
+                        innerTextField()
+                    }
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Icon(
+                                HugeIcons.Cancel01,
+                                contentDescription = stringResource(R.string.mercury_role_list_clear),
+                                tint = searchHint,
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.width(16.dp))
                     }
                 }
             },
-            singleLine = true,
-            shape = CircleShape,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = searchBg,
-                unfocusedContainerColor = searchBg,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
         )
 
         // ── Tags filter ──
@@ -543,32 +571,45 @@ private fun AssistantItem(
                 ) { onSelect() },
         )
 
-        // Sliders icon — tap to edit config
-        IconButton(onClick = onEdit) {
-            Icon(
-                painter = painterResource(R.drawable.mercury_roles_sliders),
-                contentDescription = stringResource(R.string.settings),
-                modifier = Modifier.size(22.dp),
-                tint = iconColor,
-            )
-        }
-
-        // More actions menu (clone, delete) — keeping existing behavior
-        ItemActionMenu(
-            actions = listOf(
-                ItemAction(
-                    text = stringResource(R.string.assistant_page_clone),
-                    icon = HugeIcons.Copy01,
-                    onClick = onCopy,
-                ),
-                ItemAction(
-                    text = stringResource(R.string.assistant_page_delete),
-                    icon = HugeIcons.Delete01,
-                    destructive = true,
+        // A single visible control. Keep the existing confirmation callbacks.
+        var showActions by remember(assistant.id) { mutableStateOf(false) }
+        Box {
+            IconButton(
+                onClick = { showActions = true },
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.mercury_roles_more),
+                    contentDescription = stringResource(R.string.mercury_role_list_actions),
+                    modifier = Modifier.size(22.dp),
+                    tint = iconColor,
+                )
+            }
+            DropdownMenu(
+                expanded = showActions,
+                onDismissRequest = { showActions = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.mercury_role_menu_config)) },
+                    onClick = { showActions = false; onEdit() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.mercury_role_menu_copy)) },
+                    onClick = { showActions = false; onCopy() },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(R.string.mercury_role_menu_delete),
+                            color = if (assistant.id in DEFAULT_ASSISTANTS_IDS) {
+                                androidx.compose.material3.LocalContentColor.current
+                            } else MaterialTheme.colorScheme.error,
+                        )
+                    },
                     enabled = assistant.id !in DEFAULT_ASSISTANTS_IDS,
-                    onClick = onDelete,
-                ),
-            )
-        )
+                    onClick = { showActions = false; onDelete() },
+                )
+            }
+        }
     }
 }
