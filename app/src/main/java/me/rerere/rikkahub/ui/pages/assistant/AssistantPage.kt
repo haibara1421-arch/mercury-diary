@@ -7,7 +7,9 @@ import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.hugeicons.stroke.Settings03
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.BasicTextField
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +41,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -68,11 +72,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -449,35 +455,109 @@ private fun AssistantTagsFilterRow(
 private fun AssistantCreationSheet(
     state: EditState<Assistant>,
 ) {
+    val roleColors = LocalMercuryColors.current?.roles
+    val sheetBg = Color(0xFFFFFDFB)
+    val titleColor = roleColors?.nameContent ?: Color(0xFF584A4F)
+    val hintColor = roleColors?.searchHint ?: Color(0xFF91898B)
+    val inputBg = roleColors?.searchBackground ?: Color(0xFFF0EBE9)
+    val accentColor = roleColors?.addIcon ?: Color(0xFFAC7181)
+    val importIconColor = Color(0xFFA36E7D)
+    val importTextColor = titleColor
+    val importFormatColor = Color(0xFF827377)
+    val borderColor = Color(0xFFDFD6D3)
+    val cancelColor = Color(0xFF925E6C)
+    val saveColor = Color(0xFF9D6877)
+
     state.EditStateContent { assistant, update ->
         ModalBottomSheet(
             onDismissRequest = {
                 state.dismiss()
             },
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-            dragHandle = {},
-            sheetGesturesEnabled = false
+            dragHandle = {
+                // Custom drag handle
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 22.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(34.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color(0xFFDED6D3)),
+                    )
+                }
+            },
+            sheetGesturesEnabled = true,
+            containerColor = sheetBg,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            scrimColor = Color(0xFF30262B).copy(alpha = 0.32f),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 22.dp)
+                    .navigationBarsPadding()
+                    .imePadding(),
             ) {
-                OutlinedTextField(
-                    value = assistant.name,
-                    onValueChange = {
-                        update(
-                            assistant.copy(
-                                name = it
-                            )
-                        )
-                    },
-                    label = { Text(stringResource(R.string.assistant_page_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                // Title
+                Text(
+                    text = stringResource(R.string.assistant_page_add),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = titleColor,
                 )
 
+                Spacer(Modifier.height(18.dp))
+
+                // Name input - warm gray capsule
+                var isFocused by remember { mutableStateOf(false) }
+                BasicTextField(
+                    value = assistant.name,
+                    onValueChange = {
+                        update(assistant.copy(name = it))
+                    },
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontSize = 16.sp,
+                        color = titleColor,
+                    ),
+                    cursorBrush = SolidColor(accentColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(inputBg)
+                        .then(
+                            if (isFocused) Modifier.border(1.dp, accentColor, RoundedCornerShape(16.dp))
+                            else Modifier
+                        )
+                        .padding(horizontal = 16.dp)
+                        .onFocusChanged { isFocused = it.isFocused },
+                    decorationBox = { innerTextField ->
+                        Box(
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (assistant.name.isBlank()) {
+                                Text(
+                                    text = stringResource(R.string.assistant_page_name),
+                                    fontSize = 16.sp,
+                                    color = hintColor,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                // Import buttons
                 AssistantImporter(
                     onUpdate = {
                         update(it)
@@ -486,21 +566,36 @@ private fun AssistantCreationSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                Spacer(Modifier.height(24.dp))
+
+                // Action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
                     TextButton(
-                        onClick = {
-                            state.dismiss()
-                        }) {
-                        Text(stringResource(R.string.assistant_page_cancel))
+                        onClick = { state.dismiss() },
+                        modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.assistant_page_cancel),
+                            fontSize = 14.sp,
+                            color = cancelColor,
+                        )
                     }
                     Button(
-                        onClick = {
-                            state.confirm()
-                        }) {
-                        Text(stringResource(R.string.assistant_page_save))
+                        onClick = { state.confirm() },
+                        modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = saveColor,
+                            contentColor = Color.White,
+                        ),
+                        shape = RoundedCornerShape(22.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.assistant_page_save),
+                            fontSize = 14.sp,
+                        )
                     }
                 }
             }
@@ -588,26 +683,39 @@ private fun AssistantItem(
             DropdownMenu(
                 expanded = showActions,
                 onDismissRequest = { showActions = false },
+                shape = RoundedCornerShape(14.dp),
+                containerColor = Color(0xFFFFFDFB),
+                shadowElevation = 4.dp,
+                tonalElevation = 0.dp,
             ) {
+                val menuTextColor = roleColors?.nameContent ?: Color(0xFF584A4F)
+                val disabledColor = Color(0xFFB5ABAD)
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.mercury_role_menu_config)) },
+                    text = { Text(stringResource(R.string.mercury_role_menu_config), fontSize = 14.sp, color = menuTextColor) },
                     onClick = { showActions = false; onEdit() },
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    modifier = Modifier.width(140.dp),
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.mercury_role_menu_copy)) },
+                    text = { Text(stringResource(R.string.mercury_role_menu_copy), fontSize = 14.sp, color = menuTextColor) },
                     onClick = { showActions = false; onCopy() },
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    modifier = Modifier.width(140.dp),
                 )
                 DropdownMenuItem(
                     text = {
                         Text(
                             stringResource(R.string.mercury_role_menu_delete),
+                            fontSize = 14.sp,
                             color = if (assistant.id in DEFAULT_ASSISTANTS_IDS) {
-                                androidx.compose.material3.LocalContentColor.current
+                                disabledColor
                             } else MaterialTheme.colorScheme.error,
                         )
                     },
                     enabled = assistant.id !in DEFAULT_ASSISTANTS_IDS,
                     onClick = { showActions = false; onDelete() },
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    modifier = Modifier.width(140.dp),
                 )
             }
         }
