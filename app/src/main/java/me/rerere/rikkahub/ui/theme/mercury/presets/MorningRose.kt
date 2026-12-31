@@ -102,21 +102,23 @@ private val darkScheme = darkColorScheme(
 // Deliberately separate fields: matching HEX values do not imply a shared token.
 private val lightMercuryColors = MercuryThemeColors(
     sidebar = MercurySidebarColors(
-        background = Color(0xFFF5E0E3),           // 诊断色：明显粉色
+        background = Color(0xFFFAF8F7),
         // Level-1 navigation
-        primaryNormalText = Color(0xFF514247),
+        primaryNormalText = Color(0xFF584A4F),
         primarySelectedText = Color(0xFFA16D7E),
-        primaryNormalIcon = Color(0xFF81797B),
+        primaryNormalIcon = Color(0xFF8D8084),
         primarySelectedIcon = Color(0xFFA16D7E),
         // Level-2 navigation
-        secondaryNormalText = Color(0xFF5D5357),
+        secondaryNormalText = Color(0xFF584A4F),
         secondarySelectedText = Color(0xFFA77585),
+        // Group titles
+        groupTitleColor = Color(0xFF90777F),
         // Shared
-        selectedBackground = Color(0xFFECC8CE),    // 诊断色：明显深粉
-        chevronColor = Color(0xFF91898B),
+        selectedBackground = Color(0xFFF5EAED),
+        chevronColor = Color(0xFF948389),
         // User profile
-        nicknameColor = Color(0xFF514247),
-        greetingColor = Color(0xFF91898B),
+        nicknameColor = Color(0xFF584A4F),
+        greetingColor = Color(0xFF8F7E84),
         avatarPlaceholderBackground = Color(0xFFF5F1F0),
         avatarPlaceholderIcon = Color(0xFFAD8790),
         // Conversation list (kept for future)

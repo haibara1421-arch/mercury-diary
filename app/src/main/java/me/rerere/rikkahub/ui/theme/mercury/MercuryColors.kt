@@ -26,6 +26,9 @@ data class MercurySidebarColors(
     val secondaryNormalText: Color,
     val secondarySelectedText: Color,
 
+    // --- group titles ---
+    val groupTitleColor: Color = Color.Unspecified,
+
     // --- shared selection / structural ---
     val selectedBackground: Color,
     val chevronColor: Color,
